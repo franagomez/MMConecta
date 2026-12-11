@@ -15,7 +15,7 @@
     <artifactId>mmconecta-backend</artifactId>
     <version>0.1.0</version>
     <name>mmconecta-backend</name>
-    <description>Backend REST (Spring Boot) para MMConecta - EP4 DSY1105</description>
+    <description>Backend REST (Spring Boot) para MMConecta - EFT DSY1105</description>
 
     <properties>
         <java.version>21</java.version>
@@ -29,6 +29,21 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Spring Data JPA: nos da los metodos de guardar/buscar/eliminar
+             sin tener que escribir SQL a mano -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- H2: la base de datos real, liviana, que guarda los datos en un
+             archivo del disco (no en memoria) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
         <dependency>

@@ -1,18 +1,45 @@
 package cl.mmconecta.backend.model;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+
 import java.util.List;
 
 /**
  * Representa un contenido del catalogo (receta/curso) de MMConecta.
  * Misma forma que el modelo LearningContent de la app Android, para que
  * Retrofit pueda mapear la respuesta JSON directamente.
+ *
+ * @Entity le dice a Spring/Hibernate: "esta clase es una tabla real en la
+ * base de datos". Cada objeto Contenido que guardes se convierte en una
+ * fila de esa tabla.
  */
+@Entity
+@Table(name = "contenido")
 public class Contenido {
 
+    @Id
     private String id;
+
     private String title;
+
+    @Column(length = 1000)
     private String description;
+
     private String category;
+
+    // Una lista de Strings no cabe en una sola columna, asi que Hibernate
+    // la guarda en una tabla aparte (contenido_steps), relacionada por el
+    // id del contenido. Esto es transparente: tu codigo sigue usando
+    // List<String> como siempre.
+    @ElementCollection
+    @CollectionTable(name = "contenido_steps", joinColumns = @JoinColumn(name = "contenido_id"))
+    @Column(name = "step")
     private List<String> steps;
 
     public Contenido() {
