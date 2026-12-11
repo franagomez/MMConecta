@@ -13,11 +13,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,9 +35,18 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
     onRetryContents: () -> Unit,
     notificationsState: NotificationsUiState,
     onSendNotification: () -> Unit,
+    onAddContent: (LearningContent) -> Unit,
     isWideScreen: Boolean = false
 ) {
-    Scaffold { padding ->
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAddDialog = true }) {
+                Icon(Icons.Filled.Add, contentDescription = "Agregar contenido")
+            }
+        }
+    ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(24.dp),
@@ -129,6 +142,54 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
             }
         }
     }
+
+    if (showAddDialog) {
+        AddContentDialog(
+            onDismiss = { showAddDialog = false },
+            onConfirm = { nuevo ->
+                onAddContent(nuevo)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddContentDialog(onDismiss: () -> Unit, onConfirm: (LearningContent) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Panadería") }
+    var description by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Agregar contenido") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Título") }, singleLine = true)
+                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Categoría") }, singleLine = true)
+                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Descripción") })
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = title.isNotBlank() && category.isNotBlank(),
+                onClick = {
+                    onConfirm(
+                        LearningContent(
+                            id = System.currentTimeMillis().toString(),  // Genero el id con la hora actual en milisegundos
+                            title = title,
+                            category = category,
+                            description = description,
+                            steps = emptyList()
+                        )
+                    )
+                }
+            ) { Text("Agregar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
 
 @Composable

@@ -30,10 +30,18 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContentDetailScreen(content: LearningContent, onBack: () -> Unit) {
+fun ContentDetailScreen(
+    content: LearningContent,
+    onBack: () -> Unit,
+    onUpdate: (LearningContent) -> Unit = {},
+    onDelete: () -> Unit = {}
+) {
     // Animación de entrada de la tarjeta principal: aparece con un rebote suave.
     var heroVisible by remember { mutableStateOf(false) }
     LaunchedEffect(content.id) { heroVisible = true }
+
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val heroScale by animateFloatAsState(
         targetValue = if (heroVisible) 1f else 0.85f,
@@ -136,6 +144,15 @@ fun ContentDetailScreen(content: LearningContent, onBack: () -> Unit) {
                 }
             }
             item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { showEditDialog = true }) { Text("Editar") }
+                    OutlinedButton(
+                        onClick = { showDeleteConfirm = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text("Eliminar") }
+                }
+            }
+            item {
                 Text(
                     "Contenido de demostración para el prototipo académico. No corresponde a material oficial de Master Martini.",
                     style = MaterialTheme.typography.bodySmall,
@@ -144,4 +161,62 @@ fun ContentDetailScreen(content: LearningContent, onBack: () -> Unit) {
             }
         }
     }
+
+    if (showEditDialog) {
+        EditContentDialog(
+            content = content,
+            onDismiss = { showEditDialog = false },
+            onConfirm = { actualizado ->
+                onUpdate(actualizado)
+                showEditDialog = false
+            }
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("¿Eliminar este contenido?") },
+            text = { Text("Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    onDelete()
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun EditContentDialog(content: LearningContent, onDismiss: () -> Unit, onConfirm: (LearningContent) -> Unit) {
+    var title by remember { mutableStateOf(content.title) }
+    var category by remember { mutableStateOf(content.category) }
+    var description by remember { mutableStateOf(content.description) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar contenido") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Título") }, singleLine = true)
+                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Categoría") }, singleLine = true)
+                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Descripción") })
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = title.isNotBlank() && category.isNotBlank(),
+                onClick = {
+                    onConfirm(content.copy(title = title, category = category, description = description))
+                }
+            ) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }

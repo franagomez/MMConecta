@@ -31,4 +31,26 @@ public class CatalogoController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
+
+    // POST /api/catalogo -> crear un contenido nuevo
+    @PostMapping
+    public Contenido crear(@RequestBody Contenido nuevo) {
+        return catalogoService.agregar(nuevo);
+    }
+
+    // PUT /api/catalogo/{id} -> actualizar un contenido existente
+    @PutMapping("/{id}")
+    public ResponseEntity<Contenido> actualizar(@PathVariable String id, @RequestBody Contenido datos) {
+        return catalogoService.actualizar(id, datos)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // DELETE /api/catalogo/{id} -> eliminar un contenido
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable String id) {
+        return catalogoService.eliminar(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
 }

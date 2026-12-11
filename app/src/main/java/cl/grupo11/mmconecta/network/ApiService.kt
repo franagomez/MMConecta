@@ -1,9 +1,12 @@
 package cl.grupo11.mmconecta.network
 
 import cl.grupo11.mmconecta.model.LearningContent
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -26,4 +29,15 @@ interface ApiService {
 
     @POST("api/usuarios/login")
     suspend fun login(@Body request: LoginRequestBody): LoginResponseBody
+
+    // --- CRUD del catalogo ---
+
+    @POST("api/catalogo")
+    suspend fun crearContenido(@Body contenido: LearningContent): LearningContent  //cuando agrego algo a catalogo
+
+    @PUT("api/catalogo/{id}")
+    suspend fun actualizarContenido(@Path("id") id: String, @Body contenido: LearningContent): LearningContent
+
+    @DELETE("api/catalogo/{id}")
+    suspend fun eliminarContenido(@Path("id") id: String): Response<Unit>
 }

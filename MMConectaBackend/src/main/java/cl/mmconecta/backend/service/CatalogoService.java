@@ -71,4 +71,25 @@ public class CatalogoService {
                 .filter(c -> c.getId().equals(id))
                 .findFirst();
     }
+
+    // --- CRUD (agregado para EP5/EFT) ---
+
+    public Contenido agregar(Contenido nuevo) {
+        contenidos.add(nuevo);
+        return nuevo;
+    }
+
+    public Optional<Contenido> actualizar(String id, Contenido datos) {
+        return buscarPorId(id).map(existente -> {
+            existente.setTitle(datos.getTitle());
+            existente.setDescription(datos.getDescription());
+            existente.setCategory(datos.getCategory());
+            existente.setSteps(datos.getSteps());
+            return existente;
+        });
+    }
+
+    public boolean eliminar(String id) {
+        return contenidos.removeIf(c -> c.getId().equals(id));
+    }
 }

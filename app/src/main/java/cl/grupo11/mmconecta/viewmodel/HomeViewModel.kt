@@ -49,17 +49,15 @@ class HomeViewModel(
             (!state.onlyFavorites || it.id in state.favoriteIds)
     })
 
+    private fun refreshCategories(state: HomeUiState): HomeUiState =
+        state.copy(categories = listOf("Todos") + allContents.map { it.category }.distinct())
+
     private suspend fun loadContentsInternal() {
         mutableState.update { it.copy(contentsLoading = true, error = null) }
         try {
             allContents = repository.getContents()
             mutableState.update {
-                filtered(
-                    it.copy(
-                        categories = listOf("Todos") + allContents.map { content -> content.category }.distinct(),
-                        contentsLoading = false
-                    )
-                )
+                filtered(refreshCategories(it.copy(contentsLoading = false)))
             }
         } catch (error: CancellationException) {
             throw error
@@ -115,6 +113,53 @@ class HomeViewModel(
                 throw error
             } catch (error: Exception) {
                 mutableState.update { it.copy(favoritesBusy = false, error = "No pudimos cambiar el favorito. Vuelve a pulsar el botón para reintentar.") }
+            }
+        }
+    }
+
+    // --- CRUD  ---
+
+
+    // Manda el contenido nuevo al backend, espera la confirmación, y avisa a la pantalla para que se redibuje sola
+
+    fun addContent(content: LearningContent) {
+        viewModelScope.launch {
+            try {
+                val creado = repository.addContent(content)
+                allContents = allContents + creado
+                mutableState.update { filtered(refreshCategories(it)) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(error = "No pudimos agregar el contenido.") }
+            }
+        }
+    }
+
+    fun updateContent(content: LearningContent) {
+        viewModelScope.launch {
+            try {
+                val actualizado = repository.updateContent(content)
+                allContents = allContents.map { if (it.id == actualizado.id) actualizado else it }
+                mutableState.update { filtered(refreshCategories(it)) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(error = "No pudimos actualizar el contenido.") }
+            }
+        }
+    }
+
+    fun deleteContent(id: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteContent(id)
+                allContents = allContents.filter { it.id != id }
+                mutableState.update { filtered(refreshCategories(it.copy(favoriteIds = it.favoriteIds - id))) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(error = "No pudimos eliminar el contenido.") }
             }
         }
     }

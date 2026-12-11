@@ -150,8 +150,16 @@ class MainActivity : ComponentActivity() {
                                 onTakePhoto = {
                                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                                 })
-                            "detail" -> selectedContent?.let {
-                                ContentDetailScreen(it, onBack = { selectedId = null })
+                            "detail" -> selectedContent?.let { content ->
+                                ContentDetailScreen(
+                                    content,
+                                    onBack = { selectedId = null },
+                                    onUpdate = { actualizado -> homeViewModel.updateContent(actualizado) },
+                                    onDelete = {
+                                        homeViewModel.deleteContent(content.id)
+                                        selectedId = null
+                                    }
+                                )
                             }
                             else -> HomeScreen(state, homeViewModel::selectCategory,
                                 onContentSelected = { selectedId = it }, onProfileSelected = { showProfile = true },
@@ -167,6 +175,7 @@ class MainActivity : ComponentActivity() {
                                         notificationsViewModel.sendTestNotification()
                                     }
                                 },
+                                onAddContent = homeViewModel::addContent,
                                 isWideScreen = isWideScreen)
                         }
                     }
