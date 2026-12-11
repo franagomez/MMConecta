@@ -39,11 +39,15 @@ class CatalogoControllerTests {
                 .andExpect(status().isNotFound());
     }
 
+    // Usa el usuario "admin" que el backend crea solo al arrancar
+    // (ver UsuarioService.sembrarUsuarioInicial), ya que el login ahora
+    // revisa de verdad contra la base de datos en vez de solo validar el
+    // formato de la contrasena.
     @Test
     void loginConCredencialesValidasDevuelveSuccess() throws Exception {
         mockMvc.perform(post("/api/usuarios/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"panchita\",\"password\":\"1234\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }

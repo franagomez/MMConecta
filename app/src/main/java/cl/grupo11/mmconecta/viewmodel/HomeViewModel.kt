@@ -16,6 +16,7 @@ data class HomeUiState(
     val categories: List<String> = emptyList(),
     val selectedCategory: String = "Todos",
     val contents: List<LearningContent> = emptyList(),
+    val allContents: List<LearningContent> = emptyList(),
     val contentsLoading: Boolean = true,
     val favoriteIds: Set<String> = emptySet(),
     val onlyFavorites: Boolean = false,
@@ -44,10 +45,17 @@ class HomeViewModel(
         }
     }
 
-    private fun filtered(state: HomeUiState): HomeUiState = state.copy(contents = allContents.filter {
-        (state.selectedCategory == "Todos" || it.category == state.selectedCategory) &&
-            (!state.onlyFavorites || it.id in state.favoriteIds)
-    })
+    // allContents tambien queda guardado dentro del estado observado
+    // (HomeUiState.allContents), para que la pantalla de detalle pueda
+    // vigilar el catalogo completo y se redibuje sola apenas cambie,
+    // sin depender de llamar a findContent() directamente (que no es observable).
+    private fun filtered(state: HomeUiState): HomeUiState = state.copy(
+        contents = allContents.filter {
+            (state.selectedCategory == "Todos" || it.category == state.selectedCategory) &&
+                (!state.onlyFavorites || it.id in state.favoriteIds)
+        },
+        allContents = allContents
+    )
 
     private fun refreshCategories(state: HomeUiState): HomeUiState =
         state.copy(categories = listOf("Todos") + allContents.map { it.category }.distinct())

@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     var showProfile by rememberSaveable { mutableStateOf(false) }
                     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
                     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-                    val selectedContent = homeViewModel.findContent(selectedId)
+                    val selectedContent = state.allContents.find { it.id == selectedId }
                     val windowSizeClass = obtenerWindowSizeClass()
                     val isWideScreen = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
                     BackHandler(enabled = showProfile || selectedContent != null) {
