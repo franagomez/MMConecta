@@ -2,6 +2,7 @@ package cl.grupo11.mmconecta.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cl.grupo11.mmconecta.repository.LoginRepository
 import cl.grupo11.mmconecta.repository.ProfileRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -42,7 +43,18 @@ data class ProfileUiState(
     val storageError: String? = null
 )
 
-class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() {
+/**
+ * "Mi perfil" guarda dos cosas distintas: el nombre, tipo de negocio e
+ * intereses quedan en el dispositivo (por cuenta, usando [username] como
+ * parte de la clave de [repository]), pero el correo se guarda en la cuenta
+ * real a través de [loginRepository].editarPerfil(...) — así esta pantalla
+ * sí cumple con "modificación de perfil" sobre la cuenta con la que entraste.
+ */
+class ProfileViewModel(
+    private val repository: ProfileRepository,
+    private val username: String,
+    private val loginRepository: LoginRepository
+) : ViewModel() {
     private val mutableState = MutableStateFlow(ProfileUiState())
     val uiState = mutableState.asStateFlow()
 
@@ -85,8 +97,15 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
         mutableState.update { it.copy(busy = true, storageError = null) }
         viewModelScope.launch {
             try {
+                // Nombre, tipo de negocio e intereses: quedan en este dispositivo.
                 repository.save(profile)
-                mutableState.update { it.copy(savedProfile = profile, saved = true, busy = false) }
+                // Correo: se actualiza en la cuenta real (tabla usuario del backend).
+                val resultadoCorreo = loginRepository.editarPerfil(username, profile.email)
+                if (resultadoCorreo.exitoso) {
+                    mutableState.update { it.copy(savedProfile = profile, saved = true, busy = false) }
+                } else {
+                    mutableState.update { it.copy(busy = false, storageError = resultadoCorreo.mensaje) }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

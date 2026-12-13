@@ -24,8 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onContentSelected: (String) -> Unit, onProfileSelected: () -> Unit,
@@ -36,14 +38,22 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
     notificationsState: NotificationsUiState,
     onSendNotification: () -> Unit,
     onAddContent: (LearningContent) -> Unit,
+    puedeGestionarCatalogo: Boolean,
+    puedeGuardarFavoritos: Boolean,
+    puedeGestionarUsuarios: Boolean,
+    onUsuariosSelected: () -> Unit = {},
+    onRecetasSelected: () -> Unit = {},
     isWideScreen: Boolean = false
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Agregar contenido")
+            // Solo Administrador y Vendedor pueden agregar contenido nuevo al catálogo.
+            if (puedeGestionarCatalogo) {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Agregar contenido")
+                }
             }
         }
     ) { padding ->
@@ -56,7 +66,16 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
                 Text("MMConecta", style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.primary)
                 Text("Aprende, crea y conecta", style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(onClick = onProfileSelected) { Text("Mi perfil") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onProfileSelected) { Text("Mi perfil") }
+                    // Solo Administrador ve y gestiona la lista de usuarios y sus roles.
+                    if (puedeGestionarUsuarios) {
+                        OutlinedButton(onClick = onUsuariosSelected) { Text("Gestionar usuarios") }
+                    }
+                }
+                // Recetas de inspiración: consume la API externa pública TheMealDB,
+                // disponible para cualquier rol porque es contenido informativo.
+                OutlinedButton(onClick = onRecetasSelected) { Text("Recetas de inspiración") }
             }
             item {
                 Text("Conocimiento para tu negocio", style = MaterialTheme.typography.headlineSmall)
@@ -109,7 +128,7 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
                             ) {
                                 pair.forEach { content ->
                                     Box(modifier = Modifier.weight(1f)) {
-                                        ContentCard(content, state, onContentSelected, onFavoriteSelected)
+                                        ContentCard(content, state, onContentSelected, onFavoriteSelected, puedeGuardarFavoritos)
                                     }
                                 }
                                 if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
@@ -120,7 +139,7 @@ fun HomeScreen(state: HomeUiState, onCategorySelected: (String) -> Unit, onConte
             } else {
                 // Pantallas compactas (celular en vertical): 1 columna, como antes.
                 items(state.contents, key = { it.id }) { content ->
-                    ContentCard(content, state, onContentSelected, onFavoriteSelected)
+                    ContentCard(content, state, onContentSelected, onFavoriteSelected, puedeGuardarFavoritos)
                 }
             }
             item {
@@ -192,12 +211,37 @@ private fun AddContentDialog(onDismiss: () -> Unit, onConfirm: (LearningContent)
     )
 }
 
+// Pequeño ícono por categoría, solo para dar una referencia visual rápida
+// en la tarjeta. Se compara en minúsculas y sin acentos porque el backend
+// siembra las categorías sin tilde ("Panaderia"), mientras que el diálogo
+// de agregar contenido usa la forma con tilde ("Panadería") para los datos
+// de demostración en memoria: así calzan ambas variantes.
+private fun categoriaNormalizada(categoria: String): String = categoria
+    .lowercase()
+    .replace("í", "i")
+    .replace("é", "e")
+
+private fun categoriaIcono(categoria: String): String = when {
+    categoriaNormalizada(categoria).startsWith("panader") -> "🥖"
+    categoriaNormalizada(categoria).startsWith("pasteler") -> "🧁"
+    categoriaNormalizada(categoria).startsWith("chocolater") -> "🍫"
+    else -> "📘"
+}
+
+private fun categoriaColor(categoria: String): Color = when {
+    categoriaNormalizada(categoria).startsWith("panader") -> Color(0xFFFFE8C2)
+    categoriaNormalizada(categoria).startsWith("pasteler") -> Color(0xFFFCDCEA)
+    categoriaNormalizada(categoria).startsWith("chocolater") -> Color(0xFFE6D2C2)
+    else -> Color(0xFFE9DDFF)
+}
+
 @Composable
 private fun ContentCard(
     content: LearningContent,
     state: HomeUiState,
     onContentSelected: (String) -> Unit,
-    onFavoriteSelected: (String) -> Unit
+    onFavoriteSelected: (String) -> Unit,
+    puedeGuardarFavoritos: Boolean
 ) {
     Card(
         onClick = { onContentSelected(content.id) },
@@ -211,16 +255,31 @@ private fun ContentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(50)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        content.category,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
+                    Surface(
+                        color = categoriaColor(content.category),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            categoriaIcono(content.category),
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(6.dp)
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            content.category,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
                 }
 
                 val isFavorite = content.id in state.favoriteIds
@@ -237,19 +296,23 @@ private fun ContentCard(
                     ),
                     label = "favorite-scale"
                 )
-                IconButton(
-                    enabled = state.favoritesLoaded && !state.favoritesBusy,
-                    onClick = { onFavoriteSelected(content.id) },
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = favoriteScale
-                        scaleY = favoriteScale
+                // Invitado solo puede ver el catálogo: no guarda favoritos
+                // porque esos quedan asociados a una cuenta real.
+                if (puedeGuardarFavoritos) {
+                    IconButton(
+                        enabled = state.favoritesLoaded && !state.favoritesBusy,
+                        onClick = { onFavoriteSelected(content.id) },
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = favoriteScale
+                            scaleY = favoriteScale
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Quitar de favoritos" else "Guardar en favoritos",
+                            tint = favoriteColor
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Guardar en favoritos",
-                        tint = favoriteColor
-                    )
                 }
             }
             Text(content.title, style = MaterialTheme.typography.titleLarge)

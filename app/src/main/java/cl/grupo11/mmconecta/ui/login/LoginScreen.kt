@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +45,10 @@ fun LoginScreen(
     state: LoginUiState,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
+    onRegistroClick: () -> Unit,
+    onRecuperarClick: () -> Unit,
+    onInvitadoClick: () -> Unit
 ) {
     // Animación de entrada: la tarjeta de login aparece con un "rebote" suave.
     var entered by remember { mutableStateOf(false) }
@@ -162,6 +166,16 @@ fun LoginScreen(
                 } else {
                     Text("Iniciar sesión")
                 }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = onRegistroClick) {
+                Text("¿No tienes cuenta? Regístrate")
+            }
+            TextButton(onClick = onRecuperarClick) {
+                Text("¿Olvidaste tu contraseña?")
+            }
+            TextButton(onClick = onInvitadoClick) {
+                Text("Explorar sin cuenta")
             }
         }
     }

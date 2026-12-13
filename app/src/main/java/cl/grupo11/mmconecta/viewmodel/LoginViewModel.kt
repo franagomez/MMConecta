@@ -13,7 +13,8 @@ data class LoginUiState(
     val password: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val isLoggedIn: Boolean = false
+    val isLoggedIn: Boolean = false,
+    val rol: String? = null
 )
 
 class LoginViewModel(private val repository: LoginRepository) : ViewModel() {
@@ -29,6 +30,18 @@ class LoginViewModel(private val repository: LoginRepository) : ViewModel() {
         _uiState.update { it.copy(password = value, errorMessage = null) }
     }
 
+    // Entra sin pedir usuario/contraseña, con el rol Invitado: solo puede
+    // ver el catálogo, no guardar favoritos ni gestionar nada.
+    fun entrarComoInvitado() {
+        _uiState.update { it.copy(isLoggedIn = true, rol = "INVITADO", errorMessage = null) }
+    }
+
+    // Vuelve a la pantalla de login y borra todo (usuario, contraseña, rol),
+    // para que no quede nada de la sesión anterior.
+    fun cerrarSesion() {
+        _uiState.update { LoginUiState() }
+    }
+
     fun login() {
         val current = _uiState.value
         if (current.username.isBlank() || current.password.isBlank()) {
@@ -37,9 +50,9 @@ class LoginViewModel(private val repository: LoginRepository) : ViewModel() {
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val success = repository.login(current.username, current.password)
+            val resultado = repository.login(current.username, current.password)
             _uiState.update {
-                if (success) it.copy(isLoading = false, isLoggedIn = true)
+                if (resultado.exitoso) it.copy(isLoading = false, isLoggedIn = true, rol = resultado.rol)
                 else it.copy(isLoading = false, errorMessage = "Usuario o contraseña incorrectos")
             }
         }

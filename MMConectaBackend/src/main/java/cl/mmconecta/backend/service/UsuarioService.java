@@ -7,15 +7,14 @@ import cl.mmconecta.backend.util.PasswordHasher;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Logica de usuarios: login real contra la base de datos, registro,
- * recuperacion de contrasena y edicion de perfil. Antes esto solo
- * validaba usuario no vacio + contrasena >= 4 caracteres, sin guardar
- * nada; ahora cada usuario queda guardado de verdad (tabla "usuario"),
- * con su contrasena convertida en hash (nunca en texto plano).
+ * recuperacion de contrasena, edicion de perfil, y (solo para el rol
+ * Administrador) listar y cambiar el rol de otros usuarios.
  */
 @Service
 public class UsuarioService {
@@ -101,5 +100,30 @@ public class UsuarioService {
         usuario.setEmail(nuevoEmail);
         usuarioRepository.save(usuario);
         return Optional.of(usuario);
+    }
+
+    // --- Gestion de usuarios (solo para el rol Administrador) ---
+
+    public List<Usuario> listarUsuarios() {
+        return usuarioRepository.findAll();
+    }
+
+    // Cambia el rol de un usuario (ej: de Cliente a Instructor). Devuelve
+    // false si el usuario no existe o si el texto de rol no es uno valido
+    // (ADMINISTRADOR, INSTRUCTOR, CLIENTE o INVITADO).
+    public boolean cambiarRol(String username, String nuevoRolTexto) {
+        Optional<Usuario> usuarioOpt = usuarioRepository.findByUsername(username);
+        if (usuarioOpt.isEmpty()) {
+            return false;
+        }
+        try {
+            Rol nuevoRol = Rol.valueOf(nuevoRolTexto);
+            Usuario usuario = usuarioOpt.get();
+            usuario.setRol(nuevoRol);
+            usuarioRepository.save(usuario);
+            return true;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
     }
 }

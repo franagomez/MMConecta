@@ -24,7 +24,8 @@ fun ProfileScreen(
     onSave: () -> Unit,
     onBack: () -> Unit,
     photoState: ProfilePhotoUiState,
-    onTakePhoto: () -> Unit
+    onTakePhoto: () -> Unit,
+    onCerrarSesion: () -> Unit
 ) {
     Scaffold(topBar = {
         TopAppBar(title = { Text("Mi perfil") },
@@ -63,7 +64,10 @@ fun ProfileScreen(
                     enabled = !state.busy, label = { Text("Correo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     isError = state.errors.email != null,
-                    supportingText = { state.errors.email?.let { Text(it) } })
+                    supportingText = {
+                        state.errors.email?.let { Text(it) }
+                            ?: Text("Este es el correo de tu cuenta: se actualiza en el servidor.")
+                    })
             }
             item {
                 Text("Tipo de negocio", style = MaterialTheme.typography.titleMedium)
@@ -86,12 +90,18 @@ fun ProfileScreen(
                 Button(enabled = !state.busy, onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Guardar perfil") }
                 if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 state.storageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (state.saved) Text("Perfil guardado en este dispositivo.", color = MaterialTheme.colorScheme.primary)
+                if (state.saved) Text("Perfil actualizado: el correo quedó en tu cuenta y el resto en este dispositivo.",
+                    color = MaterialTheme.colorScheme.primary)
                 else if (state.submitted && !state.errors.isValid) {
                     Text("Revisa los campos indicados arriba.", color = MaterialTheme.colorScheme.error)
                 }
-                Text("Los cambios se conservan al cerrar la app después de pulsar Guardar perfil.",
-                    style = MaterialTheme.typography.bodySmall)
+            }
+            item {
+                OutlinedButton(
+                    onClick = onCerrarSesion,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Cerrar sesión") }
             }
         }
     }

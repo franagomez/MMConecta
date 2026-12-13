@@ -1,7 +1,22 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
 
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Carga las credenciales del keystore desde keystore/keystore.properties
+// (archivo real, excluido del repositorio por .gitignore). Si ese archivo
+// no existe (por ejemplo, en el computador de otra persona que clona el
+// repo), el build de "debug" sigue funcionando igual; solo el APK de
+// "release" firmado necesita que este archivo exista.
+val keystorePropertiesFile = rootProject.file("keystore/keystore.properties")
+val keystoreProperties = Properties()
+val keystorePropertiesExisten = keystorePropertiesFile.exists()
+if (keystorePropertiesExisten) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -15,6 +30,30 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    signingConfigs {
+        if (keystorePropertiesExisten) {
+            create("release") {
+                storeFile = rootProject.file("keystore/${keystoreProperties["storeFile"]}")
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Sin ofuscar/minificar: la pauta pide un APK de release firmado,
+            // no ofuscación, y así evitamos tener que mantener reglas de
+            // ProGuard/R8 a dos semanas de la entrega.
+            isMinifyEnabled = false
+            if (keystorePropertiesExisten) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -56,4 +95,7 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // EFT: carga de imágenes remotas para la API externa (recetas de TheMealDB)
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }

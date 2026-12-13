@@ -34,7 +34,8 @@ fun ContentDetailScreen(
     content: LearningContent,
     onBack: () -> Unit,
     onUpdate: (LearningContent) -> Unit = {},
-    onDelete: () -> Unit = {}
+    onDelete: () -> Unit = {},
+    puedeGestionarCatalogo: Boolean = true
 ) {
     // Animación de entrada de la tarjeta principal: aparece con un rebote suave.
     var heroVisible by remember { mutableStateOf(false) }
@@ -143,13 +144,16 @@ fun ContentDetailScreen(
                     }
                 }
             }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { showEditDialog = true }) { Text("Editar") }
-                    OutlinedButton(
-                        onClick = { showDeleteConfirm = true },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text("Eliminar") }
+            if (puedeGestionarCatalogo) {
+                // Solo Administrador y Vendedor pueden editar o eliminar contenido del catálogo.
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(onClick = { showEditDialog = true }) { Text("Editar") }
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) { Text("Eliminar") }
+                    }
                 }
             }
             item {

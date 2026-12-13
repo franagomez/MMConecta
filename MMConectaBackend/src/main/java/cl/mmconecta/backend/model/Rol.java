@@ -2,7 +2,7 @@ package cl.mmconecta.backend.model;
 
 public enum Rol {
     ADMINISTRADOR,
-    VENDEDOR,
+    INSTRUCTOR,
     CLIENTE,
     INVITADO
 }

@@ -11,7 +11,12 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 data class LoginRequestBody(val username: String, val password: String)
-data class LoginResponseBody(val success: Boolean, val message: String)
+data class LoginResponseBody(val success: Boolean, val message: String, val rol: String? = null)
+data class RegistroRequestBody(val username: String, val password: String, val email: String)
+data class RecuperarRequestBody(val username: String, val email: String, val nuevaPassword: String)
+data class EditarPerfilRequestBody(val username: String, val nuevoEmail: String)
+data class UsuarioResumenBody(val username: String, val email: String, val rol: String)
+data class CambiarRolRequestBody(val rol: String)
 
 /**
  * Contrato de la API REST del backend MMConecta (Spring Boot).
@@ -29,6 +34,23 @@ interface ApiService {
 
     @POST("api/usuarios/login")
     suspend fun login(@Body request: LoginRequestBody): LoginResponseBody
+
+    @POST("api/usuarios/registro")
+    suspend fun registro(@Body request: RegistroRequestBody): LoginResponseBody
+
+    @POST("api/usuarios/recuperar")
+    suspend fun recuperarPassword(@Body request: RecuperarRequestBody): LoginResponseBody
+
+    @PUT("api/usuarios/perfil")
+    suspend fun editarPerfil(@Body request: EditarPerfilRequestBody): LoginResponseBody
+
+    // --- Gestion de usuarios (solo Administrador) ---
+
+    @GET("api/usuarios")
+    suspend fun listarUsuarios(): List<UsuarioResumenBody>
+
+    @PUT("api/usuarios/{username}/rol")
+    suspend fun cambiarRol(@Path("username") username: String, @Body request: CambiarRolRequestBody): LoginResponseBody
 
     // --- CRUD del catalogo ---
 
