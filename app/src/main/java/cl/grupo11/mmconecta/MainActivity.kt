@@ -22,7 +22,7 @@ import cl.grupo11.mmconecta.repository.RetrofitUsuariosRepository
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cl.grupo11.mmconecta.repository.LocalProfileRepository
-import cl.grupo11.mmconecta.repository.LocalFavoritesRepository
+import cl.grupo11.mmconecta.repository.RoomFavoritesRepository
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -130,23 +130,46 @@ class MainActivity : ComponentActivity() {
                         initializer { UsuariosViewModel(RetrofitUsuariosRepository()) }
                     })
                     val usuariosState by usuariosViewModel.uiState.collectAsStateWithLifecycle()
-                    val homeViewModel: HomeViewModel = viewModel(factory = viewModelFactory {
-                        initializer { HomeViewModel(LocalFavoritesRepository(applicationContext), RetrofitContentRepository()) }
-                    })
+                    // key = "home_<username>": sin esto, si se cierra sesión y se entra
+                    // con OTRA cuenta en la misma ejecución de la app (sin matar el
+                    // proceso), Compose reutiliza la MISMA instancia de HomeViewModel
+                    // (con el username de la primera cuenta ya "quemado" adentro) en vez
+                    // de crear una nueva — por eso los favoritos se veían mezclados entre
+                    // cuentas aunque RoomFavoritesRepository ya filtraba por username.
+                    val homeViewModel: HomeViewModel = viewModel(
+                        key = "home_${loginState.username.ifBlank { "invitado" }}",
+                        factory = viewModelFactory {
+                            initializer {
+                                HomeViewModel(
+                                    RoomFavoritesRepository(
+                                        applicationContext,
+                                        username = loginState.username.ifBlank { "invitado" }
+                                    ),
+                                    RetrofitContentRepository()
+                                )
+                            }
+                        }
+                    )
                     // Nombre/negocio/intereses se guardan en este dispositivo, pero
                     // separados por cuenta (cada username tiene su propia preferencia).
-                    val profileViewModel: ProfileViewModel = viewModel(factory = viewModelFactory {
-                        initializer {
-                            ProfileViewModel(
-                                repository = LocalProfileRepository(
-                                    applicationContext,
-                                    preferencesName = "profile_${loginState.username.ifBlank { "invitado" }}"
-                                ),
-                                username = loginState.username,
-                                loginRepository = RetrofitLoginRepository()
-                            )
+                    // Mismo motivo del "key" que en homeViewModel: sin él, cambiar de
+                    // cuenta sin reiniciar la app reutilizaba el ProfileViewModel de la
+                    // cuenta anterior.
+                    val profileViewModel: ProfileViewModel = viewModel(
+                        key = "profile_${loginState.username.ifBlank { "invitado" }}",
+                        factory = viewModelFactory {
+                            initializer {
+                                ProfileViewModel(
+                                    repository = LocalProfileRepository(
+                                        applicationContext,
+                                        preferencesName = "profile_${loginState.username.ifBlank { "invitado" }}"
+                                    ),
+                                    username = loginState.username,
+                                    loginRepository = RetrofitLoginRepository()
+                                )
+                            }
                         }
-                    })
+                    )
                     val photoViewModel: ProfilePhotoViewModel = viewModel(factory = viewModelFactory {
                         initializer { ProfilePhotoViewModel(LocalProfilePhotoRepository(filesDir)) }
                     })

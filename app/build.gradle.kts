@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
 
     id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.ksp)
 }
 
 // Carga las credenciales del keystore desde keystore/keystore.properties
@@ -98,4 +99,9 @@ dependencies {
 
     // EFT: carga de imágenes remotas para la API externa (recetas de TheMealDB)
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // EFT: persistencia local de favoritos con Room (reemplaza a SharedPreferences
+    // para poder mostrar una clase DAO y una entidad real en la defensa).
+    implementation("androidx.room:room-runtime:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
 }
